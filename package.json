@@ -1,0 +1,15 @@
+{
+  "name": "quantswarm",
+  "version": "1.0.0",
+  "description": "QuantSwarm - 多智能体协作量化策略平台，基于 11 个独立 AI Agent 协作，将主观交易认知转化为可执行量化策略",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "update-data": "node scripts/update-market-data.js",
+    "update-data-full": "node scripts/update-market-data.js --full"
+  },
+  "keywords": ["quant", "trading", "backtest", "ai-agent", "strategy"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {}
+}
