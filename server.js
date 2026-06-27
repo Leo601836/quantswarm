@@ -10,7 +10,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const PORT = parseInt(process.argv[2]) || 8080;
+const PORT = parseInt(process.env.PORT) || parseInt(process.argv[2]) || 8080;
+const HOST = process.env.RENDER ? '0.0.0.0' : 'localhost';
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'market_data');
 
@@ -136,11 +137,11 @@ const server = http.createServer((req, res) => {
   res.end('Method Not Allowed');
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, HOST, () => {
   log('========================================');
-  log('  QuantSwarm 本地服务器已启动');
-  log('  地址: http://localhost:' + PORT);
-  log('  页面: http://localhost:' + PORT + '/quantswarm_demo.html');
+  log('  QuantSwarm 服务器已启动');
+  log('  地址: http://' + HOST + ':' + PORT);
+  log('  页面: http://' + HOST + ':' + PORT + '/quantswarm_demo.html');
   log('  数据: ' + DATA_DIR);
   log('========================================');
 });
