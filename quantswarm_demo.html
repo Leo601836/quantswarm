@@ -406,13 +406,26 @@ input:checked + .slider:before{transform:translateX(20px)}
         <div class="metric-card"><div class="metric-value" id="btMaxDrawdown">--</div><div class="metric-label">最大回撤</div></div>
         <div class="metric-card"><div class="metric-value" id="btWinRate">--</div><div class="metric-label">胜率</div></div>
       </div>
+      <!-- P0/P1: 回测假设与边界（始终可见，紧贴收益数字） -->
+      <div id="backtestAssumptions" style="margin-bottom:16px;padding:14px 16px;background:rgba(243,156,18,0.08);border:1px solid rgba(243,156,18,0.35);border-radius:8px;">
+        <div style="font-weight:700;font-size:0.9rem;color:#f39c12;margin-bottom:8px;">⚠️ 回测假设与边界 · 请务必阅读</div>
+        <div style="font-size:0.78rem;color:var(--text-secondary);line-height:1.85;">
+          以上为<strong style="color:#f39c12;">理想化模拟</strong>结果，偏乐观，仅供量化研究：
+          <br>• 成交价＝信号当根 K 线收盘价（实盘难以同价成交）
+          <br>• <strong>未计入手续费与滑点</strong>，实盘收益通常更低
+          <br>• 全仓单一标的，无分散、无仓位管理
+          <br>• 标的为代表性样本，存在幸存者偏差
+          <br>• 样本内回测，未做样本外 / 前进式验证
+          <br><span style="color:var(--danger);font-weight:600;">⚠️ 历史业绩不代表未来；本结果不构成任何投资建议，据此交易风险自负。</span>
+        </div>
+      </div>
       <div style="height:300px;"><canvas id="backtestChart"></canvas></div>
       <div style="margin-top:20px;">
         <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:8px;color:var(--accent);">
           📊 交易信号 K 线图
           <span style="font-size:0.7rem;font-weight:400;color:var(--text-secondary);margin-left:8px;">
-            <span style="color:var(--success);">● 买入点</span>
-            <span style="color:var(--danger);margin-left:6px;">● 卖出点</span>
+            <span style="color:var(--success);">● 回测买入信号</span>
+            <span style="color:var(--danger);margin-left:6px;">● 回测卖出信号</span>
           </span>
         </h3>
         <div style="height:320px;position:relative;" id="candlestickContainer">
@@ -577,6 +590,16 @@ input:checked + .slider:before{transform:translateX(20px)}
         </div>
         <div id="guardAcceptPanel" style="padding:12px;background:var(--bg-secondary);border-radius:8px;min-height:80px;">
           <div style="color:var(--text-secondary);font-size:0.8rem;">暂无验收结果，请先在「策略孵化器」中完成回测（验收Agent会自动运行）</div>
+        </div>
+      </div>
+      <!-- 区块4：内容验收 Agent（全站合规与完整性自检） -->
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="font-weight:600;font-size:0.95rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <span style="display:flex;align-items:center;gap:6px;"><span style="color:#3498db;">●</span> 内容验收 Agent（全站合规与完整性自检）</span>
+          <button class="btn btn-primary" style="padding:4px 14px;font-size:12px;" onclick="runContentAcceptance()">运行内容验收</button>
+        </div>
+        <div id="contentAcceptPanel" style="padding:12px;background:var(--bg-secondary);border-radius:8px;min-height:80px;">
+          <div style="color:var(--text-secondary);font-size:0.8rem;">点击「运行内容验收」，自动检查 6 大模块、免责声明、风险提示、回测假设边界、新手引导、Agent 体系等是否齐全合规。</div>
         </div>
       </div>
     </div>
@@ -4772,6 +4795,126 @@ function renderGuardAcceptance() {
   container.innerHTML = html;
 }
 
+</script>
+
+<!-- ============================================================= -->
+<!-- P0 风险合规 + 新手引导（免责条 / 首屏声明 / 引导 / 帮助按钮）   -->
+<!-- ============================================================= -->
+<style>
+  .tab-content{ padding-bottom:56px !important; }
+  #qsHelpFab:hover{ transform:translateY(-2px); box-shadow:0 12px 30px rgba(0,0,0,.5); }
+</style>
+
+<!-- 底部常驻免责条 -->
+<div id="disclaimerBar" style="position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(8,12,20,.92);border-top:1px solid rgba(243,156,18,.3);backdrop-filter:blur(6px);color:#9fb3c8;font-size:11px;text-align:center;padding:6px 60px 6px 12px;line-height:1.45;">
+  ⚠️ QuantSwarm 所有策略 / 选股 / 回测结果 <strong style="color:#f39c12;">仅供量化研究与学习，不构成任何投资建议</strong>；市场有风险，据此交易风险自负。
+</div>
+
+<!-- 新手引导按钮 -->
+<button id="qsHelpFab" onclick="startTour()" title="新手引导" style="position:fixed;right:18px;bottom:44px;z-index:61;width:48px;height:48px;border-radius:50%;border:1px solid rgba(33,230,184,.45);background:#0d1726;color:#21e6b8;font-size:20px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.4);transition:transform .15s,box-shadow .15s;">🎓</button>
+
+<!-- 首屏免责弹窗 -->
+<div id="disclaimerModal" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(3,6,12,.78);backdrop-filter:blur(4px);align-items:center;justify-content:center;">
+  <div style="max-width:540px;margin:20px;background:#0d1726;border:1px solid rgba(33,230,184,.25);border-radius:16px;padding:30px;box-shadow:0 30px 80px rgba(0,0,0,.6);">
+    <div style="font-size:1.35rem;font-weight:800;margin-bottom:14px;">👋 欢迎使用 QuantSwarm</div>
+    <div style="font-size:.9rem;color:#9fb3c8;line-height:1.85;">
+      QuantSwarm 是一个<strong style="color:#21e6b8;">多智能体量化策略研究工作站</strong>，帮你把主观交易想法转化为可回测、可验证的量化策略。<br><br>
+      <span style="color:#f39c12;font-weight:700;">⚠️ 重要声明：</span>本平台所有策略、选股与回测结果 <strong>仅供量化研究与学习，不构成任何投资建议</strong>。回测为理想化模拟（未计交易成本、样本内、存在幸存者偏差），<strong>历史业绩不代表未来</strong>，据此交易风险自负。
+    </div>
+    <div style="display:flex;gap:10px;margin-top:24px;">
+      <button class="btn btn-primary" style="flex:1;" onclick="ackDisclaimer(true)">我已知晓，开始体验 →</button>
+      <button class="btn btn-secondary" style="flex:0 0 auto;" onclick="ackDisclaimer(false)">直接进入</button>
+    </div>
+    <div style="font-size:.72rem;color:#6b7f96;margin-top:12px;text-align:center;">点「开始体验」将开启约 1 分钟的新手引导（随时可跳过）</div>
+  </div>
+</div>
+
+<!-- 新手引导 overlay -->
+<div id="tourOverlay" style="display:none;position:fixed;inset:0;z-index:90;background:rgba(3,6,12,.5);">
+  <div style="position:absolute;left:50%;bottom:84px;transform:translateX(-50%);width:min(560px,92vw);background:#0d1726;border:1px solid rgba(33,230,184,.3);border-radius:14px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.6);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div id="tourStep" style="font-size:.75rem;color:#21e6b8;font-weight:700;letter-spacing:1px;"></div>
+      <div id="tourCount" style="font-size:.72rem;color:#6b7f96;"></div>
+    </div>
+    <div id="tourTitle" style="font-size:1.15rem;font-weight:800;margin-bottom:8px;"></div>
+    <div id="tourBody" style="font-size:.86rem;color:#9fb3c8;line-height:1.7;min-height:60px;"></div>
+    <div style="display:flex;gap:10px;margin-top:18px;justify-content:flex-end;">
+      <button class="btn btn-secondary" style="padding:6px 16px;font-size:13px;" onclick="endTour()">跳过</button>
+      <button class="btn btn-secondary" style="padding:6px 16px;font-size:13px;" id="tourPrevBtn" onclick="tourPrev()">上一步</button>
+      <button class="btn btn-primary" style="padding:6px 18px;font-size:13px;" id="tourNextBtn" onclick="tourNext()">下一步</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ---------- P0 首屏免责弹窗 ----------
+  window.ackDisclaimer = function (startTour) {
+    try { localStorage.setItem('qs_disclaimer_ack', '1'); } catch (e) {}
+    var m = document.getElementById('disclaimerModal'); if (m) m.style.display = 'none';
+    if (startTour) startTourFn();
+  };
+
+  // ---------- 新手引导 ----------
+  var STEPS = [
+    { tab: 'cognition', step: '认知转译台', title: '① 认知转译台', body: '用大白话写下交易想法（如"跌破20日均线止损，RSI低于30买入"），点「运行 LLM Agent 分析」，6 个 AI 智能体接力把它变成结构化量化策略。也可点「加载示例策略」一键体验。' },
+    { tab: 'strategy', step: '策略孵化器', title: '② 策略孵化器', body: 'AI 自动选股 + 内置回测引擎。点「运行回测」会自绘 K 线、标注回测买卖信号，给出收益/回撤/胜率。⚠️ 结果下方「回测假设与边界」务必阅读——它是理想化模拟，不构成投资建议。' },
+    { tab: 'sentiment', step: '情绪节点雷达', title: '③ 情绪节点雷达', body: '查看 A股 / 美股 / 加密 / 外汇 / 大宗 五大市场情绪指数走势，基于 RSI、涨跌幅、波动率综合计算，辅助判断市场冷热。' },
+    { tab: 'cross', step: '跨市场验证室', title: '④ 跨市场验证室', body: '把同一套策略放到五大市场、几十个标的上批量回测，卡片化展示各自收益率、胜率、交易次数，验证策略普适性。' },
+    { tab: 'tools', step: '工具表达实验室', title: '⑤ 交易工具表达实验室', body: '策略风格双向转换（主观⇄量化、个人⇄机构），并一键生成可直接运行的 Backtrader / MQL5 / Pine Script 代码。' },
+    { tab: 'guard', step: '模拟策略守护台', title: '⑥ 模拟策略守护台', body: '集中监控策略健康度、风险预警与验收结果。这里还能运行「内容验收 Agent」，给全站做一次合规与完整性自检。' },
+    { tab: 'settings', step: '设置 & 提示', title: '⚙️ 设置 & 温馨提示', body: '无需 API Key 即可用本地启发式分析；填入 Key 可启用 LLM 深度分析。再次提醒：所有输出仅供研究，不构成投资建议。点「完成」开始探索吧！' }
+  ];
+  var ti = 0;
+  function startTourFn() { ti = 0; var o = document.getElementById('tourOverlay'); if (o) o.style.display = 'block'; renderTour(); }
+  function renderTour() {
+    var s = STEPS[ti]; if (!s) return;
+    if (typeof switchTab === 'function') { try { switchTab(s.tab); } catch (e) {} }
+    document.getElementById('tourStep').textContent = '第 ' + (ti + 1) + ' 步 · ' + s.step;
+    document.getElementById('tourCount').textContent = (ti + 1) + ' / ' + STEPS.length;
+    document.getElementById('tourTitle').textContent = s.title;
+    document.getElementById('tourBody').innerHTML = s.body;
+    document.getElementById('tourPrevBtn').style.visibility = ti === 0 ? 'hidden' : 'visible';
+    document.getElementById('tourNextBtn').textContent = ti === STEPS.length - 1 ? '完成 ✓' : '下一步 →';
+  }
+  window.tourNext = function () { if (ti >= STEPS.length - 1) { endTour(); return; } ti++; renderTour(); };
+  window.tourPrev = function () { if (ti > 0) { ti--; renderTour(); } };
+  window.endTour = function () { var o = document.getElementById('tourOverlay'); if (o) o.style.display = 'none'; try { localStorage.setItem('qs_tour_done', '1'); } catch (e) {} };
+  window.startTour = function () { startTourFn(); };
+
+  // ---------- 首次进入：弹免责 ----------
+  function bootIntro() {
+    var acked = false; try { acked = localStorage.getItem('qs_disclaimer_ack') === '1'; } catch (e) {}
+    if (!acked) { var m = document.getElementById('disclaimerModal'); if (m) m.style.display = 'flex'; }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootIntro); else bootIntro();
+
+  // ---------- 内容验收 Agent 渲染 ----------
+  window.runContentAcceptance = async function () {
+    var panel = document.getElementById('contentAcceptPanel');
+    if (!panel) return;
+    panel.innerHTML = '<div style="color:var(--text-secondary);font-size:.8rem;">正在运行内容验收…</div>';
+    var agent = (typeof ContentAcceptanceAgent !== 'undefined') ? ContentAcceptanceAgent : window.ContentAcceptanceAgent;
+    if (typeof agent !== 'function') { panel.innerHTML = '<div style="color:#e74c3c;font-size:.8rem;">未找到内容验收 Agent（请确认 agents.js 已更新）</div>'; return; }
+    var st = (typeof AppState !== 'undefined') ? AppState : {};
+    var res;
+    try { res = await agent(document, st); }
+    catch (e) { panel.innerHTML = '<div style="color:#e74c3c;font-size:.8rem;">验收出错：' + e.message + '</div>'; return; }
+    var sc = res.overallScore, col = sc >= 90 ? '#2ecc71' : sc >= 70 ? '#f39c12' : '#e74c3c';
+    var h = '<div style="display:flex;align-items:center;gap:14px;margin-bottom:10px;flex-wrap:wrap;">';
+    h += '<div style="font-size:2rem;font-weight:800;color:' + col + ';">' + sc + '<span style="font-size:.9rem;font-weight:400;">分</span></div>';
+    h += '<span style="padding:3px 10px;border-radius:4px;font-size:.75rem;font-weight:600;background:' + (res.passed ? 'rgba(46,204,113,.15);color:#2ecc71' : 'rgba(243,156,18,.15);color:#f39c12') + ';">' + (res.passed ? '内容验收通过' : '存在待补项') + '</span>';
+    h += '<span style="font-size:.78rem;color:var(--text-secondary);">' + res.summary + '</span></div>';
+    h += '<div style="display:flex;flex-direction:column;gap:2px;">';
+    for (var i = 0; i < res.checks.length; i++) {
+      var c = res.checks[i];
+      var ic = c.status === 'passed' ? '<span style="color:#2ecc71;">✓</span>' : c.status === 'warning' ? '<span style="color:#f39c12;">!</span>' : '<span style="color:#e74c3c;">✕</span>';
+      h += '<div style="display:flex;gap:8px;font-size:.78rem;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05);"><div style="width:16px;">' + ic + '</div><div style="flex:0 0 150px;font-weight:600;">' + c.name + '</div><div style="color:var(--text-secondary);flex:1;">' + c.detail + '</div></div>';
+    }
+    h += '</div>';
+    panel.innerHTML = h;
+  };
+})();
 </script>
 </body>
 </html>

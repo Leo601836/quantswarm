@@ -3,9 +3,9 @@
 ## 项目概述
 
 **项目名称**: QuantSwarm — 多智能体交易认知研究站
-**版本**: v8
-**最后更新**: 2026-06-27
-**主要文件**: `quantswarm_demo.html` (主应用), `agents.js` (11个独立Agent)
+**版本**: v9
+**最后更新**: 2026-06-28
+**主要文件**: `quantswarm_demo.html` (主应用), `agents.js` (11个核心Agent + 内容验收Agent)
 **服务器**: `server.js` (Node.js HTTP服务器)
 **数据目录**: `market_data/` (本地JSON数据库, 293 MB)
 
@@ -60,7 +60,17 @@
 - **策略健康度仪表盘**：展示所有策略的完整性（入场/出场/风控/指标/市场五维绿/红点）、置信度、类型、目标市场、创建时间、完整度百分比
 - **风险预警面板**：风险等级（低/中/高/极高）+ 5个关键指标卡片（总收益率/最大回撤/胜率/交易次数/夏普比率）+ 预警事项列表
 - **验收结果面板**：AcceptanceAgent总分 + 通过/未通过标签 + 7项检查明细（passed ✓/warning ⚠/failed ✗）
+- **内容验收面板**：ContentAcceptanceAgent 一键自检全站（9项：六大模块/11Agent/免责声明/回测假设边界/风险提示/新手引导/措辞中性化/图表引擎/行情数据），输出评分与逐项明细
 - 切换到守护台标签时自动刷新数据
+
+### 7. 风险合规 / 新手引导 / 内容验收（v9 新增，回应评审反馈）
+**背景**：评审建议「突出风险提示与回测假设边界，避免用户把策略输出误解成投资建议」。本轮据此迭代：
+- **P0 全局免责**：底部常驻免责条 `#disclaimerBar` + 首次进入声明弹窗 `#disclaimerModal`（localStorage `qs_disclaimer_ack` 记忆）
+- **P0 回测假设与边界卡片** `#backtestAssumptions`：回测结果区常驻，披露同根收盘价成交 / 未计手续费·滑点 / 全仓单标 / 样本内 / 幸存者偏差 / 历史≠未来
+- **P1 风险浮出**：原埋在折叠报告内的局限性提到结果区常驻可见
+- **P2 措辞中性化**：推荐标的→回测候选标的、买卖点→回测买卖信号；StrategyIntegrator / MarketAnalysis 报告末尾统一附免责行
+- **新手引导**：7 步交互式 Tour（`#tourOverlay` + `startTour/tourNext/tourPrev/endTour`），首屏自动 + 🎓 `#qsHelpFab` 重启；localStorage `qs_tour_done`
+- **内容验收 Agent**：`ContentAcceptanceAgent(doc,state)` DOM 级 9 项自检，守护台「运行内容验收」按钮 + `#contentAcceptPanel`，实测 100 分通过
 
 ---
 
@@ -79,6 +89,7 @@
 | 9 | TradingExecutionAgent | 交易执行（回测引擎） | 策略孵化 |
 | 10 | AcceptanceAgent | 验收检查 | 策略孵化 |
 | 11 | StrategyExpressionAgent | 风格转换+代码生成 | 交易工具表达 |
+| 12 | ContentAcceptanceAgent | 全站内容/合规/完整性自检（DOM 级 9 项检查） | 守护台（自检） |
 
 所有Agent支持LLM模式和本地启发式双模式，通过 `_safeCallLLM` 统一调用（15秒超时）。
 
@@ -130,6 +141,9 @@
 - Canvas K线图自绘引擎（缩放/拖拽/买卖标记）
 - 迷你K线图卡片（requestAnimationFrame延迟渲染确保布局完成）
 - Agent详细报告面板（折叠展开）
+- 风险合规设计（全局免责弹窗+底部常驻条 / 回测假设边界卡片 / 措辞中性化）
+- 内容验收 Agent（DOM 级 9 项合规与完整性自检）
+- 新手引导（7 步交互式 Tour）
 
 ---
 
@@ -138,7 +152,7 @@
 ```
 Competition/
 ├── quantswarm_demo.html      # 主应用（HTML+CSS+JS）
-├── agents.js                 # 11个独立Agent
+├── agents.js                 # 11个核心Agent + 内容验收Agent
 ├── server.js                 # Node.js HTTP服务器
 ├── start.bat                 # Windows一键启动
 ├── start.ps1                 # PowerShell启动（端口检测+自动开浏览器）
@@ -199,3 +213,4 @@ Competition/
 | 守护台空壳 | 未实现功能 | 补全三区块（健康度/风险/验收） |
 | const重复声明 | 编辑引入重复变量 | 移除重复声明 |
 | 数据完整性验收失败 | 未跑认知转译时marketAnalysis为空 | AcceptanceAgent细化检查描述 |
+| 内容验收"风险提示"误判失败 | 回测区初始display:none，body.innerText漏检隐藏文案 | 改用元素textContent检测（含隐藏） |

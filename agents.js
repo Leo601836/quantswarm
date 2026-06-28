@@ -1093,6 +1093,7 @@ async function StrategyIntegratorAgent(stepResults) {
     '  - 回测结果尚未验证，实盘表现可能与预期存在差异',
     '  - 策略未考虑交易成本（滑点、手续费）的影响',
     '  - 极端市场事件（黑天鹅）下可能失效',
+    '  - ⚠️ 本分析仅供量化研究与学习，不构成任何投资建议，据此交易风险自负',
     '',
     '八、各智能体分析溯源',
     '  - 分类器（StrategyClassifier）：策略类型为"' + (merged.type || '未分类') + '"',
@@ -1100,7 +1101,7 @@ async function StrategyIntegratorAgent(stepResults) {
     '  - 规则转译器（RuleTranslator）：' + (translator?.quantifiedRules?.length || 0) + '条量化规则，' + (translator?.logicGaps?.length || 0) + '个逻辑缺口',
     '  - 审查器（StrategyCritic）：' + (critic?.confidence || 0) + '% 可执行置信度',
     '',
-    '九、下一步建议',
+    '九、后续研究方向',
     '  1. 对策略进行历史数据回测，验证有效性',
     '  2. 根据回测结果进行参数优化',
     '  3. 进行样本外测试避免过拟合',
@@ -1300,8 +1301,8 @@ function _buildMarketDetailedReport(strategy, marketAnalysis, overallSuitability
     '四、时间周期建议',
     '  ' + timeframeAdvice,
     '',
-    '五、推荐标的',
-    ...recommendedSymbols.map((sym, i) => '  ' + (i + 1) + '. ' + sym + '（代表性标的，建议作为策略回测的起始选择）'),
+    '五、回测候选标的（仅供研究参考，非投资建议）',
+    ...recommendedSymbols.map((sym, i) => '  ' + (i + 1) + '. ' + sym + '（代表性标的，供回测研究参考）'),
     '',
     '六、标的类型建议',
     '  ' + symbolTypeAdvice,
@@ -1316,7 +1317,9 @@ function _buildMarketDetailedReport(strategy, marketAnalysis, overallSuitability
     '  - 本报告基于本地市场数据计算，数据来源为内置行情数据库',
     '  - RSI使用14日周期，波动率为年化值',
     '  - 市场情绪综合了RSI、动量和波动率三个维度',
-    '  - 建议结合实时行情数据做进一步确认'
+    '  - 建议结合实时行情数据做进一步确认',
+    '',
+    '⚠️ 风险提示：以上分析仅供量化研究，不构成投资建议；市场有风险，决策需谨慎。'
   ].join('\n');
 
   return report;
@@ -2702,6 +2705,78 @@ function _extractCodeBlocks(content) {
 }
 
 // ===========================
+// 11.5 ContentAcceptanceAgent —— 全站内容 / 合规 / 完整性自检
+// ===========================
+/**
+ * 内容验收 Agent：对整个 QuantSwarm 应用做一次内容完整性与合规性自检
+ * @param {Document} doc - 浏览器 document
+ * @param {object} state - AppState
+ * @returns {Promise<{passed, overallScore, checks, summary}>}
+ */
+async function ContentAcceptanceAgent(doc, state) {
+  doc = doc || (typeof document !== 'undefined' ? document : null);
+  state = state || {};
+  const checks = [];
+  let score = 100;
+  const qs = (s) => (doc ? doc.querySelector(s) : null);
+  const txt = (doc && doc.body) ? (doc.body.innerText || '') : '';
+  const g = (typeof window !== 'undefined') ? window : {};
+  function chk(name, ok, okDetail, badDetail, weight, warnOnFail) {
+    if (ok) { checks.push({ name, status: 'passed', detail: okDetail }); }
+    else { checks.push({ name, status: warnOnFail ? 'warning' : 'failed', detail: badDetail }); score -= weight; }
+  }
+  // 1) 六大功能模块
+  const tabs = ['tab-cognition', 'tab-sentiment', 'tab-strategy', 'tab-cross', 'tab-tools', 'tab-guard'];
+  const missTabs = tabs.filter(t => !qs('#' + t));
+  chk('六大功能模块', missTabs.length === 0,
+      '认知转译 / 情绪雷达 / 策略孵化 / 跨市场 / 工具表达 / 守护台 六大模块齐全',
+      '缺少模块：' + missTabs.join('、'), 20);
+  // 2) 多智能体体系（11 Agent）
+  const need = ['StrategyClassifierAgent', 'ParameterExtractorAgent', 'RuleTranslatorAgent', 'StrategyCriticAgent',
+    'StrategyIntegratorAgent', 'MarketAnalysisAgent', 'StockSelectionAgent', 'TimeframeSelectionAgent',
+    'TradingExecutionAgent', 'AcceptanceAgent', 'StrategyExpressionAgent'];
+  const missAg = need.filter(n => typeof g[n] !== 'function');
+  chk('多智能体体系（11 Agent）', missAg.length === 0,
+      '11 个独立 Agent 全部注册可用', '缺少 Agent：' + missAg.join('、'), 15);
+  // 3) 全局免责声明
+  const hasDisc = /不构成(任何)?投资建议/.test(txt) && !!qs('#disclaimerBar');
+  chk('免责声明（不构成投资建议）', hasDisc,
+      '已展示全局「不构成投资建议」声明 + 底部常驻免责条', '未检测到完整免责声明', 15);
+  // 4) 回测假设与边界
+  chk('回测假设与边界', !!qs('#backtestAssumptions'),
+      '回测结果区已含「假设与边界」说明卡片', '缺少回测假设边界说明', 15);
+  // 5) 风险提示（用元素 textContent，避免回测区初始隐藏导致 innerText 漏检）
+  const acEl = qs('#backtestAssumptions');
+  const hasRisk = !!acEl && /历史业绩不代表未来/.test(acEl.textContent || '') && !!qs('#guardRiskPanel');
+  chk('风险提示', hasRisk,
+      '已提示「历史业绩不代表未来」并设有风险预警面板', '风险提示不足', 10);
+  // 6) 新手使用引导
+  chk('新手使用引导', !!qs('#tourOverlay') && typeof g.startTour === 'function',
+      '内置 7 步新手引导（首屏自动 + 🎓 按钮可重启）', '缺少新手引导', 10);
+  // 7) 措辞中性化
+  const neutral = /回测买入信号/.test(txt) || !/建议买入|● 买入点/.test(txt);
+  chk('措辞中性化', neutral,
+      '买卖标注 / 推荐措辞已中性化为「回测信号 / 候选」', '存在易被误解为投资建议的措辞', 5, true);
+  // 8) 图表引擎
+  chk('图表引擎', !!qs('#candlestickChart') && !!qs('#backtestChart'),
+      'K 线 / 权益曲线 Canvas 自绘引擎就绪', '图表引擎缺失', 5);
+  // 9) 行情数据
+  const dataOk = !!(state.marketMeta || state.dataLoaded) || /数据加载成功/.test(txt);
+  chk('行情数据', dataOk, '本地行情数据已就绪',
+      '行情数据未就绪（可稍后重试，不影响合规验收）', 5, true);
+
+  score = Math.max(0, Math.round(score));
+  const failed = checks.filter(c => c.status === 'failed').length;
+  const passed = score >= 90 && failed === 0;
+  return {
+    passed, overallScore: score, checks,
+    summary: passed
+      ? '全站内容完整、风险合规、引导齐全，可放心提交。'
+      : '主体完整，仍有 ' + checks.filter(c => c.status !== 'passed').length + ' 项可补强。'
+  };
+}
+
+// ===========================
 // 导出
 // ===========================
 if (typeof module !== 'undefined' && module.exports) {
@@ -2716,6 +2791,7 @@ if (typeof module !== 'undefined' && module.exports) {
     TimeframeSelectionAgent,
     TradingExecutionAgent,
     AcceptanceAgent,
-    StrategyExpressionAgent
+    StrategyExpressionAgent,
+    ContentAcceptanceAgent
   };
 }

@@ -1,4 +1,5 @@
 ﻿node_modules/
-.iga/
+.idea/
 cloudflared.exe
 *.log
+video_build/
